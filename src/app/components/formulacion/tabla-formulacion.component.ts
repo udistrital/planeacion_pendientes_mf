@@ -304,6 +304,7 @@ export class TablaFormulacionComponent implements OnInit, AfterViewInit {
         if (data) {
           this.planes = data.Data as Plan[]
           this.planes = this.filterPlanes(this.planes);
+          this.quitarPlantillasIniciativas();
         }
       },
       error: (error) => {
@@ -321,6 +322,22 @@ export class TablaFormulacionComponent implements OnInit, AfterViewInit {
   filterPlanes(data: any) {
     var dataAux = data.filter((e: { tipo_plan_id: any; }) => e.tipo_plan_id != this.CODIGO_TIPO_PROYECTO);
     return dataAux.filter((e: { activo: boolean; }) => e.activo == true);
+  }
+
+  /**
+   * Quita de la lista las plantillas de iniciativas para proyectos de inversión (IPI_SP), que no se formulan aquí.
+   * Si el tipo no existe en el ambiente o no se puede consultar, la lista queda completa.
+   */
+  quitarPlantillasIniciativas() {
+    this.request.get(environment.PLANES_CRUD, `tipo-plan?query=codigo_abreviacion:IPI_SP`).subscribe({
+      next: (data: DTO) => {
+        const tipo = data && data.Data && data.Data[0];
+        if (tipo && tipo._id) {
+          this.planes = this.planes.filter(plan => plan.tipo_plan_id !== tipo._id);
+        }
+      },
+      error: (error) => console.error(error)
+    })
   }
 
   loadPeriodos() {
